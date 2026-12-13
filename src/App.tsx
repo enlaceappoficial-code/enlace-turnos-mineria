@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
   CalendarRange,
-  Download,
   FileBarChart2,
   HardHat,
   Wifi,
@@ -11,17 +10,13 @@ import {
 } from 'lucide-react';
 import { CalendarGrid } from './components/CalendarGrid';
 import { HolidayReport } from './components/HolidayReport';
+import { InstallBanner } from './components/InstallBanner';
 import { ShiftQuestionnaire } from './components/ShiftQuestionnaire';
 import { ComputedDay, ShiftConfig } from './types';
 import { formatReadableDate } from './utils/exportUtils';
 import { generateCalendarAndStats, getStatusMeta, getTodayISO } from './utils/shiftEngine';
 
 const STORAGE_KEY = 'turnominero_pwa_config_v1';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 function loadInitialConfig(): ShiftConfig {
   try {
@@ -58,7 +53,6 @@ function loadInitialConfig(): ShiftConfig {
 export const App: React.FC = () => {
   const [config, setConfig] = useState<ShiftConfig>(loadInitialConfig);
   const [activeView, setActiveView] = useState<'both' | 'calendar' | 'report'>('both');
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
   useEffect(() => {
@@ -70,18 +64,12 @@ export const App: React.FC = () => {
   }, [config]);
 
   useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
 
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
@@ -106,15 +94,6 @@ export const App: React.FC = () => {
 
     return { todayInfo, nextTravel, nextHoliday };
   }, [months, stats]);
-
-  const handleInstallClick = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setInstallPrompt(null);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
@@ -159,16 +138,6 @@ export const App: React.FC = () => {
               )}
             </span>
 
-            {installPrompt && (
-              <button
-                type="button"
-                onClick={handleInstallClick}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Instalar App
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -303,11 +272,14 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      <footer className="no-print mt-10 border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+      <footer className="no-print mt-10 border-t border-slate-900 py-6 pb-32 text-center text-xs text-slate-500">
         Mi Turno Minero PWA · Tus datos se guardan automáticamente en este dispositivo y funcionan sin internet.
       </footer>
+      <InstallBanner />
     </div>
   );
 };
 
 export default App;
+
+
