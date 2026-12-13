@@ -5,6 +5,7 @@ import {
   CalendarRange,
   FileBarChart2,
   HardHat,
+  Share2,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -48,6 +49,13 @@ function loadInitialConfig(): ShiftConfig {
     workerName: '',
     faenaName: '',
   };
+}
+
+const SHARE_MSG =
+  '⛏️ *Mi Turno Minero* — calendario automático de turnos (7x7, 14x14, 10x10, 4x3, 5x2) con días de subida/bajada e informe de feriados.\n\n📲 Úsala gratis y instálala en tu celular: https://turnos.redenlace.cl\n\n🌐 Más herramientas de *ENLACE · Soluciones Digitales*: https://redenlace.cl';
+
+function shareApp() {
+  window.open('https://wa.me/?text=' + encodeURIComponent(SHARE_MSG), '_blank', 'noopener');
 }
 
 export const App: React.FC = () => {
@@ -120,6 +128,14 @@ export const App: React.FC = () => {
           </div>
 
           <div className="no-print flex items-center gap-2">
+            <button
+              type="button"
+              onClick={shareApp}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Compartir app
+            </button>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
                 isOnline
@@ -281,5 +297,7 @@ export const App: React.FC = () => {
 };
 
 export default App;
+
+
 
 
