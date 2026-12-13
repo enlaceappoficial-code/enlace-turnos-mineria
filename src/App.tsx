@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarRange,
+  Download,
+  FileBarChart2,
+  HardHat,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { CalendarGrid } from './components/CalendarGrid';
+import { HolidayReport } from './components/HolidayReport';
+import { ShiftQuestionnaire } from './components/ShiftQuestionnaire';
+import { ComputedDay, ShiftConfig } from './types';
+import { formatReadableDate } from './utils/exportUtils';
+import { generateCalendarAndStats, getStatusMeta, getTodayISO } from './utils/shiftEngine';
+
+const STORAGE_KEY = 'turnominero_pwa_config_v1';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+function loadInitialConfig(): ShiftConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ShiftConfig>;
+      return {
+        shiftCode: parsed.shiftCode ?? '7x7',
+        startDate: parsed.startDate ?? getTodayISO(),
+        horizonMonths: parsed.horizonMonths ?? 6,
+        country: parsed.country ?? 'CL',
+        includeTravelDays: parsed.includeTravelDays ?? true,
+        projectBackwards: parsed.projectBackwards ?? false,
+        workerName: parsed.workerName ?? '',
+        faenaName: parsed.faenaName ?? '',
+      };
+    }
+  } catch {
+    // Fallback a valores por defecto
+  }
+
+  return {
+    shiftCode: '7x7',
+    startDate: getTodayISO(),
+    horizonMonths: 6,
+    country: 'CL',
+    includeTravelDays: true,
+    projectBackwards: false,
+    workerName: '',
+    faenaName: '',
+  };
+}
+
+export const App: React.FC = () => {
+  const [config, setConfig] = useState<ShiftConfig>(loadInitialConfig);
+  const [activeView, setActiveView] = useState<'both' | 'calendar' | 'report'>('both');
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    } catch {
+      // Ignorar errores de cuota de almacenamiento
+    }
+  }, [config]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const { months, stats } = useMemo(() => generateCalendarAndStats(config), [config]);
+
+  // Buscar próximo viaje (subida o bajada) y próximo feriado desde hoy
+  const quickHighlights = useMemo(() => {
+    const todayStr = getTodayISO();
+    const allDays: ComputedDay[] = months
+      .flatMap((m) => m.weeks.flat())
+      .filter((d): d is ComputedDay => d !== null && d.status !== 'before_start');
+
+    const todayInfo = allDays.find((d) => d.dateStr === todayStr);
+    const nextTravel = allDays.find(
+      (d) =>
+        d.dateStr >= todayStr &&
+        (d.status === 'travel_down' || d.status === 'travel_up')
+    );
+    const nextHoliday = stats.holidays.find((h) => h.holiday.date >= todayStr);
+
+    return { todayInfo, nextTravel, nextHoliday };
+  }, [months, stats]);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
+      {/* Barra superior PWA */}
+      <header className="border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20">
+              <HardHat className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-black tracking-tight text-white">
+                  Mi Turno Minero
+                </h1>
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 ring-1 ring-amber-500/30">
+                  PWA
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Programación automática de ciclos, días de viaje e informe de feriados
+              </p>
+            </div>
+          </div>
+
+          <div className="no-print flex items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                isOnline
+                  ? 'bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
+              }`}
+            >
+              {isOnline ? (
+                <>
+                  <Wifi className="h-3 w-3" /> Guardado offline activo
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-3 w-3" /> Modo sin conexión
+                </>
+              )}
+            </span>
+
+            {installPrompt && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Instalar App
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        {/* Cuestionario automático de turno */}
+        <ShiftQuestionnaire config={config} onChange={setConfig} />
+
+        {/* Franja rápida de estado actual / próximos hitos */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="print-card rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Estado Hoy
+            </span>
+            {quickHighlights.todayInfo ? (
+              <p className="mt-0.5 text-sm font-bold text-white">
+                {getStatusMeta(quickHighlights.todayInfo.status).label}{' '}
+                <span className="text-xs font-normal text-slate-400">
+                  (Día {quickHighlights.todayInfo.phaseDay} de{' '}
+                  {quickHighlights.todayInfo.phaseTotal})
+                </span>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-sm font-semibold text-slate-300">
+                Inicia el {formatReadableDate(config.startDate)}
+              </p>
+            )}
+          </div>
+
+          <div className="print-card rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Próximo Día de Viaje
+            </span>
+            {config.includeTravelDays && quickHighlights.nextTravel ? (
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-white">
+                {quickHighlights.nextTravel.status === 'travel_down' ? (
+                  <span className="inline-flex items-center gap-1 text-violet-300">
+                    <ArrowDownRight className="h-4 w-4" /> Bajada:
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-cyan-300">
+                    <ArrowUpRight className="h-4 w-4" /> Subida:
+                  </span>
+                )}
+                <span>{formatReadableDate(quickHighlights.nextTravel.dateStr)}</span>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-sm text-slate-400">
+                {config.includeTravelDays
+                  ? 'Sin viajes en el rango'
+                  : 'Días de viaje desactivados'}
+              </p>
+            )}
+          </div>
+
+          <div className="print-card rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Próximo Feriado en tu Rango
+            </span>
+            {quickHighlights.nextHoliday ? (
+              <p className="mt-0.5 truncate text-sm font-bold text-white">
+                {quickHighlights.nextHoliday.holiday.name} ·{' '}
+                <span
+                  className={
+                    quickHighlights.nextHoliday.dayInfo.status === 'rest'
+                      ? 'text-emerald-400'
+                      : quickHighlights.nextHoliday.dayInfo.status === 'work'
+                      ? 'text-amber-400'
+                      : 'text-violet-300'
+                  }
+                >
+                  {getStatusMeta(quickHighlights.nextHoliday.dayInfo.status).shortLabel}
+                </span>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-sm text-slate-400">
+                Sin feriados próximos en este rango
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Selector rápido de vista para móvil/escritorio */}
+        <div className="no-print flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveView('both')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                activeView === 'both'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Vista Completa
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                activeView === 'calendar'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <CalendarRange className="h-3.5 w-3.5" />
+              Solo Calendario
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('report')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                activeView === 'report'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <FileBarChart2 className="h-3.5 w-3.5" />
+              Informe Feriados ({stats.holidays.length})
+            </button>
+          </div>
+        </div>
+
+        {/* Calendario coloreado por semanas */}
+        {(activeView === 'both' || activeView === 'calendar') && (
+          <CalendarGrid months={months} config={config} />
+        )}
+
+        {/* Informe detallado de feriados */}
+        {(activeView === 'both' || activeView === 'report') && (
+          <HolidayReport config={config} stats={stats} months={months} />
+        )}
+      </main>
+
+      <footer className="no-print mt-10 border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+        Mi Turno Minero PWA · Tus datos se guardan automáticamente en este dispositivo y funcionan sin internet.
+      </footer>
+    </div>
+  );
+};
+
+export default App;

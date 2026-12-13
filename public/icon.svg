@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="helmet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Calendar base -->
+  <rect x="86" y="128" width="340" height="296" rx="36" fill="#1e293b" stroke="#334155" stroke-width="14"/>
+  <path d="M86 164a36 36 0 0 1 36-36h268a36 36 0 0 1 36 36v48H86z" fill="url(#helmet)"/>
+  <!-- Calendar rings -->
+  <rect x="156" y="96" width="24" height="58" rx="12" fill="#f8fafc"/>
+  <rect x="332" y="96" width="24" height="58" rx="12" fill="#f8fafc"/>
+  <!-- Shift colored blocks -->
+  <!-- Work week -->
+  <rect x="124" y="246" width="52" height="44" rx="10" fill="#f59e0b"/>
+  <rect x="190" y="246" width="52" height="44" rx="10" fill="#f59e0b"/>
+  <rect x="256" y="246" width="52" height="44" rx="10" fill="#f59e0b"/>
+  <!-- Bajada travel day -->
+  <rect x="322" y="246" width="66" height="44" rx="10" fill="#8b5cf6"/>
+  <!-- Rest week -->
+  <rect x="124" y="314" width="52" height="44" rx="10" fill="#10b981"/>
+  <rect x="190" y="314" width="52" height="44" rx="10" fill="#10b981"/>
+  <rect x="256" y="314" width="52" height="44" rx="10" fill="#10b981"/>
+  <!-- Subida travel day -->
+  <rect x="322" y="314" width="66" height="44" rx="10" fill="#06b6d4"/>
+</svg>
