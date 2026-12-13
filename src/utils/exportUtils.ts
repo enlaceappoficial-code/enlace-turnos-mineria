@@ -1,5 +1,5 @@
 import { COUNTRIES } from './holidays';
-import { getStatusMeta, MONTH_NAMES, WEEKDAY_SHORT } from './shiftEngine';
+import { getPreset, getStatusMeta, MONTH_NAMES, WEEKDAY_SHORT } from './shiftEngine';
 import { PeriodStats, ShiftConfig } from '../types';
 
 export function formatReadableDate(isoDate: string): string {
@@ -24,13 +24,20 @@ export function buildShareReportText(config: ShiftConfig, stats: PeriodStats): s
   );
   lines.push('');
   lines.push(`📊 *RESUMEN DEL PERIODO (${stats.totalDaysEvaluated} días)*`);
-  lines.push(`🟠 Trabajo en turno: ${stats.workPureDays} días`);
+  const preset = getPreset(config.shiftCode);
+  lines.push(
+    `🟠 Trabajo en turno: ${stats.totalWorkBlockDays} días` +
+      (config.includeTravelDays ? ` (${stats.workPureDays} de faena + ${stats.travelDownDays} de bajada)` : '')
+  );
   if (config.includeTravelDays) {
-    lines.push(`🟣 Días de Bajada (últ. día trabajo): ${stats.travelDownDays}`);
+    lines.push(`🟣 Bajadas (día ${preset.workDays} de ${preset.workDays} de trabajo): ${stats.travelDownDays}`);
   }
-  lines.push(`🟢 Descanso libre: ${stats.restPureDays} días`);
+  lines.push(
+    `🟢 Descanso: ${stats.totalRestBlockDays} días` +
+      (config.includeTravelDays ? ` (${stats.restPureDays} libres + ${stats.travelUpDays} de subida)` : '')
+  );
   if (config.includeTravelDays) {
-    lines.push(`🔵 Días de Subida (últ. día descanso): ${stats.travelUpDays}`);
+    lines.push(`🔵 Subidas (día ${preset.restDays} de ${preset.restDays} de descanso): ${stats.travelUpDays}`);
   }
   lines.push('');
   lines.push(
@@ -43,14 +50,15 @@ export function buildShareReportText(config: ShiftConfig, stats: PeriodStats): s
     lines.push('');
     lines.push(`📌 *DETALLE DE FERIADOS:*`);
     for (const item of stats.holidays) {
+      const pos = `día ${item.dayInfo.phaseDay}/${item.dayInfo.phaseTotal}`;
       const statusIcon =
         item.dayInfo.status === 'rest'
-          ? '🟢 Libre'
+          ? `🟢 Libre (descanso ${pos})`
           : item.dayInfo.status === 'work'
-          ? '🟠 Trabaja'
+          ? `🟠 Trabaja (turno ${pos})`
           : item.dayInfo.status === 'travel_down'
-          ? '🟣 Bajada'
-          : '🔵 Subida';
+          ? `🟣 Bajada (turno ${pos})`
+          : `🔵 Subida (descanso ${pos})`;
       const star = item.holiday.isMajor ? '⭐ ' : '';
       lines.push(
         `• ${formatReadableDate(item.holiday.date)} — ${star}${item.holiday.name}: *${statusIcon}*`
