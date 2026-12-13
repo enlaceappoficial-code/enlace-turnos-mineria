@@ -1,6 +1,8 @@
 # Mi Turno Minero — PWA Automática de Turnos y Feriados
 
-Aplicación Web Progresiva (PWA) 100% offline para trabajadores de minería que automatiza la proyección de turnos, días de viaje (Subida y Bajada) y el impacto en feriados nacionales.
+🌐 **Producción en vivo:** https://turnos.redenlace.cl
+
+Aplicación Web Progresiva (PWA) oficial del ecosistema **Enlace** 100% offline para trabajadores de minería que automatiza la proyección de turnos, días de viaje (Subida y Bajada) y el impacto en feriados nacionales.
 
 ## Características principales
 
@@ -25,5 +27,5 @@ Aplicación Web Progresiva (PWA) 100% offline para trabajadores de minería que 
 cd d:\Proyectos\apps\Enlace_Soluciones\turnos-mineria
 npm run dev      # Servidor local de desarrollo
 npm run build    # Compilar PWA de producción con Service Worker offline
-npm run preview  # Probar versión PWA compilada
+npm run deploy   # Desplegar directamente a https://turnos.redenlace.cl (Cloudflare Workers)
 ```
