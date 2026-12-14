@@ -68,7 +68,7 @@ function shareApp() {
 
 export const App: React.FC = () => {
   const [config, setConfig] = useState<ShiftConfig>(loadInitialConfig);
-  const [activeView, setActiveView] = useState<'both' | 'calendar' | 'report' | 'personal'>('both');
+  const [activeView, setActiveView] = useState<'both' | 'calendar' | 'report'>('both');
   const [personal, setPersonal] = useState<PersonalData>(loadPersonal);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
@@ -199,10 +199,20 @@ export const App: React.FC = () => {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {/* Cuestionario automático de turno */}
+        {/* FILA 1: Cuestionario automático de configuración de turno */}
         <ShiftQuestionnaire config={config} onChange={setConfig} />
 
-        {/* Franja rápida de estado actual / próximos hitos */}
+        {/* FILA 2 (FILA COMPLETA PROTAGONISTA): Mis Fechas Importantes y Avisos justo debajo de Configurar Turno */}
+        <PersonalPanel
+          personal={personal}
+          onChange={setPersonal}
+          reminders={reminders}
+          config={config}
+          stats={stats}
+          days={allDays}
+        />
+
+        {/* FILA 3: Franja rápida de estado actual / próximos hitos */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="print-card rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -276,7 +286,7 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Selector rápido de vista adaptable en móvil y escritorio */}
+        {/* Selector rápido de vista para Calendario / Informe */}
         <div className="no-print flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
             <button
@@ -288,7 +298,7 @@ export const App: React.FC = () => {
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              Vista Completa
+              Calendario + Informe
             </button>
             <button
               type="button"
@@ -314,41 +324,8 @@ export const App: React.FC = () => {
               <FileBarChart2 className="h-3.5 w-3.5" />
               Informe Feriados ({stats.holidays.length})
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('personal')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                activeView === 'personal'
-                  ? 'bg-fuchsia-500 text-white'
-                  : 'bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25'
-              }`}
-            >
-              🎂 Mis Fechas y Avisos ({personal.dates.length})
-            </button>
           </div>
         </div>
-
-        {reminders.length > 0 && activeView !== 'personal' && (
-          <div className="no-print rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
-            {reminders.slice(0, 3).map((r) => (
-              <p key={r.key}>
-                <b>{r.title}</b>{' '}
-                <span className="text-xs text-amber-200/70">{r.body}</span>
-              </p>
-            ))}
-          </div>
-        )}
-
-        {activeView === 'personal' && (
-          <PersonalPanel
-            personal={personal}
-            onChange={setPersonal}
-            reminders={reminders}
-            config={config}
-            stats={stats}
-            days={allDays}
-          />
-        )}
 
         {/* Calendario coloreado por semanas */}
         {(activeView === 'both' || activeView === 'calendar') && (
@@ -365,17 +342,6 @@ export const App: React.FC = () => {
                 dates: prev.dates.filter((x) => x.id !== id),
               }))
             }
-          />
-        )}
-
-        {activeView === 'both' && (
-          <PersonalPanel
-            personal={personal}
-            onChange={setPersonal}
-            reminders={reminders}
-            config={config}
-            stats={stats}
-            days={allDays}
           />
         )}
 
