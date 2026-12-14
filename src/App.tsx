@@ -35,6 +35,8 @@ function loadInitialConfig(): ShiftConfig {
       return {
         shiftCode: parsed.shiftCode ?? '7x7',
         startDate: parsed.startDate ?? getTodayISO(),
+        startPhase: parsed.startPhase ?? 'work',
+        startPhaseDay: parsed.startPhaseDay ?? 1,
         horizonMonths: parsed.horizonMonths ?? 6,
         country: parsed.country ?? 'CL',
         includeTravelDays: parsed.includeTravelDays ?? true,
@@ -50,6 +52,8 @@ function loadInitialConfig(): ShiftConfig {
   return {
     shiftCode: '7x7',
     startDate: getTodayISO(),
+    startPhase: 'work',
+    startPhaseDay: 1,
     horizonMonths: 6,
     country: 'CL',
     includeTravelDays: true,

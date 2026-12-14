@@ -8,6 +8,7 @@ import {
   ShiftCode,
   ShiftConfig,
   ShiftPreset,
+  StartPhase,
 } from '../types';
 import { getHolidaysMap } from './holidays';
 
@@ -95,6 +96,19 @@ export function diffCalendarDays(target: Date, start: Date): number {
   return Math.round((utcTarget - utcStart) / 86_400_000);
 }
 
+export function getInitialCycleOffset(
+  preset: ShiftPreset,
+  startPhase: StartPhase = 'work',
+  startPhaseDay = 1
+): number {
+  if (startPhase === 'rest') {
+    const clamped = Math.min(Math.max(1, startPhaseDay || 1), preset.restDays);
+    return preset.workDays + (clamped - 1);
+  }
+  const clamped = Math.min(Math.max(1, startPhaseDay || 1), preset.workDays);
+  return clamped - 1;
+}
+
 export function computeSingleDay(
   date: Date,
   startDate: Date,
@@ -102,7 +116,8 @@ export function computeSingleDay(
   includeTravelDays: boolean,
   projectBackwards: boolean,
   todayStr: string,
-  holidaysMap: Map<string, Holiday>
+  holidaysMap: Map<string, Holiday>,
+  initialCycleOffset = 0
 ): ComputedDay {
   const dateStr = formatISODate(date);
   const diff = diffCalendarDays(date, startDate);
@@ -127,8 +142,9 @@ export function computeSingleDay(
   }
 
   const cycleLen = preset.workDays + preset.restDays;
-  const cycleIndex = ((diff % cycleLen) + cycleLen) % cycleLen;
-  const cycleNumber = Math.floor(diff / cycleLen) + 1;
+  const shiftedDiff = diff + initialCycleOffset;
+  const cycleIndex = ((shiftedDiff % cycleLen) + cycleLen) % cycleLen;
+  const cycleNumber = Math.floor(shiftedDiff / cycleLen) + 1;
 
   let status: DayStatus;
   let phaseDay: number;
@@ -179,6 +195,11 @@ export function generateCalendarAndStats(config: ShiftConfig): {
   const preset = getPreset(config.shiftCode);
   const startDate = parseLocalDate(config.startDate);
   const todayStr = getTodayISO();
+  const initialCycleOffset = getInitialCycleOffset(
+    preset,
+    config.startPhase,
+    config.startPhaseDay
+  );
 
   const firstMonthYear = startDate.getFullYear();
   const firstMonthIdx = startDate.getMonth();
@@ -233,7 +254,8 @@ export function generateCalendarAndStats(config: ShiftConfig): {
         config.includeTravelDays,
         config.projectBackwards,
         todayStr,
-        holidaysMap
+        holidaysMap,
+        initialCycleOffset
       );
 
       currentWeek[computed.dayOfWeek] = computed;

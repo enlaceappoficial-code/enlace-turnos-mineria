@@ -10,9 +10,9 @@ import {
   SlidersHorizontal,
   User,
 } from 'lucide-react';
-import { CountryCode, HorizonMonths, ShiftCode, ShiftConfig } from '../types';
+import { CountryCode, HorizonMonths, ShiftCode, ShiftConfig, StartPhase } from '../types';
 import { COUNTRIES } from '../utils/holidays';
-import { formatISODate, getTodayISO, SHIFT_PRESETS } from '../utils/shiftEngine';
+import { formatISODate, getPreset, getTodayISO, SHIFT_PRESETS } from '../utils/shiftEngine';
 
 interface Props {
   config: ShiftConfig;
@@ -32,8 +32,37 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
     Boolean(config.workerName || config.faenaName || config.projectBackwards)
   );
 
+  const currentPreset = getPreset(config.shiftCode);
+  const maxDaysInSelectedPhase =
+    config.startPhase === 'rest' ? currentPreset.restDays : currentPreset.workDays;
+  const activePhaseDay = Math.min(
+    Math.max(1, config.startPhaseDay || 1),
+    maxDaysInSelectedPhase
+  );
+
   const update = <K extends keyof ShiftConfig>(key: K, value: ShiftConfig[K]) => {
     onChange({ ...config, [key]: value });
+  };
+
+  const handleShiftChange = (nextCode: ShiftCode) => {
+    const nextPreset = getPreset(nextCode);
+    const nextMax =
+      config.startPhase === 'rest' ? nextPreset.restDays : nextPreset.workDays;
+    onChange({
+      ...config,
+      shiftCode: nextCode,
+      startPhaseDay: Math.min(Math.max(1, config.startPhaseDay || 1), nextMax),
+    });
+  };
+
+  const handlePhaseChange = (nextPhase: StartPhase) => {
+    const nextMax =
+      nextPhase === 'rest' ? currentPreset.restDays : currentPreset.workDays;
+    onChange({
+      ...config,
+      startPhase: nextPhase,
+      startPhaseDay: Math.min(Math.max(1, config.startPhaseDay || 1), nextMax),
+    });
   };
 
   const setQuickStart = (offsetDays: number, nextMonday = false) => {
@@ -70,7 +99,7 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
               Configura tu Turno Minero
             </h2>
             <p className="text-xs text-slate-400">
-              Responde estos 4 pasos y tu calendario e informe se calculan al instante
+              Elige tu sistema, desde qué fecha quieres ver y en qué día de tu turno o descanso estás
             </p>
           </div>
         </div>
@@ -78,7 +107,7 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
         <button
           type="button"
           onClick={() => setShowExtra((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {showExtra ? 'Ocultar extras' : 'Nombre / Opciones'}
@@ -87,22 +116,22 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* PASO 1: Tipo de turno */}
-        <div className="lg:col-span-5 space-y-2">
+        <div className="lg:col-span-4 space-y-2">
           <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-[11px]">
               1
             </span>
             ¿Cuál es tu jornada / turno?
           </label>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 gap-1.5">
             {SHIFT_PRESETS.map((preset) => {
               const active = config.shiftCode === preset.code;
               return (
                 <button
                   key={preset.code}
                   type="button"
-                  onClick={() => update('shiftCode', preset.code as ShiftCode)}
-                  className={`flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 text-center transition cursor-pointer ${
+                  onClick={() => handleShiftChange(preset.code as ShiftCode)}
+                  className={`flex flex-col items-center justify-center rounded-xl border px-1.5 py-2.5 text-center transition cursor-pointer ${
                     active
                       ? 'border-amber-400 bg-amber-500/20 text-white shadow-md shadow-amber-500/10 ring-1 ring-amber-400/50'
                       : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60'
@@ -120,8 +149,8 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
           </div>
         </div>
 
-        {/* PASO 2: Día de comienzo */}
-        <div className="lg:col-span-4 space-y-2">
+        {/* PASO 2: Fecha de inicio + En qué día del turno o descanso vas */}
+        <div className="lg:col-span-5 space-y-2.5">
           <label
             htmlFor="start-date-input"
             className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400"
@@ -129,49 +158,126 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-[11px]">
               2
             </span>
-            Día de inicio (Día 1 de trabajo)
+            Fecha y día actual de tu ciclo
           </label>
-          <div className="relative">
-            <Calendar className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              id="start-date-input"
-              type="date"
-              value={config.startDate}
-              onChange={(e) => {
-                if (e.target.value) update('startDate', e.target.value);
-              }}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-10 pr-3 py-2.5 text-sm font-medium text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400 [color-scheme:dark]"
-            />
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            {/* Fecha */}
+            <div className="sm:col-span-5">
+              <div className="relative">
+                <Calendar className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  id="start-date-input"
+                  type="date"
+                  value={config.startDate}
+                  onChange={(e) => {
+                    if (e.target.value) update('startDate', e.target.value);
+                  }}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-9 pr-2.5 py-2.5 text-xs sm:text-sm font-medium text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400 [color-scheme:dark]"
+                />
+              </div>
+            </div>
+
+            {/* Selector En Turno / En Descanso + Número de Día (ej: Día 5, 10, 12...) */}
+            <div className="sm:col-span-7 flex gap-1.5">
+              <div className="inline-flex rounded-xl border border-slate-700 bg-slate-950 p-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handlePhaseChange('work')}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    config.startPhase === 'work'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Turno
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePhaseChange('rest')}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    config.startPhase === 'rest'
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Descanso
+                </button>
+              </div>
+
+              <select
+                aria-label="En qué día del ciclo estás en esa fecha"
+                value={activePhaseDay}
+                onChange={(e) => update('startPhaseDay', Number(e.target.value))}
+                className={`w-full rounded-xl border px-2.5 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none [color-scheme:dark] cursor-pointer ${
+                  config.startPhase === 'work'
+                    ? 'border-amber-500/50 bg-slate-950 focus:border-amber-400'
+                    : 'border-emerald-500/50 bg-slate-950 focus:border-emerald-400'
+                }`}
+              >
+                {Array.from({ length: maxDaysInSelectedPhase }, (_, idx) => {
+                  const dayNum = idx + 1;
+                  const isFirst = dayNum === 1;
+                  const isLast = dayNum === maxDaysInSelectedPhase;
+                  let suffix = '';
+                  if (isFirst) {
+                    suffix = ' (Inicio)';
+                  } else if (isLast && config.includeTravelDays && maxDaysInSelectedPhase >= 2) {
+                    suffix = config.startPhase === 'work' ? ' (Bajada)' : ' (Subida)';
+                  }
+                  return (
+                    <option key={dayNum} value={dayNum}>
+                      Día {dayNum} de {maxDaysInSelectedPhase}
+                      {suffix}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => update('startDate', getTodayISO())}
-              className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition"
-            >
-              Hoy
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickStart(1)}
-              className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition"
-            >
-              Mañana
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickStart(0, true)}
-              className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition"
-            >
-              Próx. Lunes
-            </button>
-            <button
-              type="button"
-              onClick={setStartYearJan1}
-              className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-amber-300 hover:bg-slate-700 transition"
-            >
-              1 Ene + Año
-            </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => update('startDate', getTodayISO())}
+                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
+              >
+                Hoy
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickStart(1)}
+                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
+              >
+                Mañana
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickStart(0, true)}
+                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
+              >
+                Próx. Lunes
+              </button>
+              <button
+                type="button"
+                onClick={setStartYearJan1}
+                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-amber-300 hover:bg-slate-700 transition cursor-pointer"
+              >
+                1 Ene + Año
+              </button>
+            </div>
+
+            <span className="text-[11px] text-slate-400">
+              {activePhaseDay > 1 || config.startPhase === 'rest' ? (
+                <strong className="text-amber-300">
+                  Partiendo en Día {activePhaseDay}/{maxDaysInSelectedPhase} de{' '}
+                  {config.startPhase === 'work' ? 'turno' : 'descanso'}
+                </strong>
+              ) : (
+                'Si ya vas en turno avanzado, elige el día arriba'
+              )}
+            </span>
           </div>
         </div>
 

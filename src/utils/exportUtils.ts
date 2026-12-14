@@ -24,13 +24,22 @@ export function buildShareReportText(config: ShiftConfig, stats: PeriodStats): s
     const meta = [config.workerName, config.faenaName].filter(Boolean).join(' · ');
     lines.push(`👤 ${meta}`);
   }
-  lines.push(`📅 Inicio de ciclo: ${formatReadableDate(config.startDate)}`);
+  const preset = getPreset(config.shiftCode);
+  const phaseMax = config.startPhase === 'rest' ? preset.restDays : preset.workDays;
+  const clampedDay = Math.min(Math.max(1, config.startPhaseDay || 1), phaseMax);
+  if (config.startPhase === 'work' && clampedDay === 1) {
+    lines.push(`📅 Inicio de ciclo: ${formatReadableDate(config.startDate)}`);
+  } else {
+    const phaseText = config.startPhase === 'rest' ? 'Descanso' : 'Trabajo';
+    lines.push(
+      `📅 Desde: ${formatReadableDate(config.startDate)} (partiendo en Día ${clampedDay}/${phaseMax} de ${phaseText})`
+    );
+  }
   lines.push(
     `🗓️ Proyección: ${config.horizonMonths === 12 ? 'Año completo (12 meses)' : `Próximos ${config.horizonMonths} meses`} | ${countryObj?.flag ?? ''} ${countryObj?.name ?? config.country}`
   );
   lines.push('');
   lines.push(`📊 *RESUMEN DEL PERIODO (${stats.totalDaysEvaluated} días)*`);
-  const preset = getPreset(config.shiftCode);
   lines.push(
     `🟠 Trabajo en turno: ${stats.totalWorkBlockDays} días` +
       (config.includeTravelDays ? ` (${stats.workPureDays} de faena + ${stats.travelDownDays} de bajada)` : '')

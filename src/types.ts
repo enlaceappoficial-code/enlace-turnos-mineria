@@ -19,9 +19,13 @@ export interface ShiftPreset {
   subtitle: string;
 }
 
+export type StartPhase = 'work' | 'rest';
+
 export interface ShiftConfig {
   shiftCode: ShiftCode;
-  startDate: string; // YYYY-MM-DD (Día 1 de trabajo)
+  startDate: string; // YYYY-MM-DD (Fecha desde donde inicia el cálculo)
+  startPhase: StartPhase; // Si en esa fecha está en 'work' (turno) o 'rest' (descanso)
+  startPhaseDay: number; // En qué día va en esa fecha (ej: Día 5, 10, 12...)
   horizonMonths: HorizonMonths;
   country: CountryCode;
   includeTravelDays: boolean;
