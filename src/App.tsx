@@ -3,6 +3,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   CalendarRange,
+  ExternalLink,
   FileBarChart2,
   Share2,
   Wifi,
@@ -352,8 +353,78 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      <footer className="no-print mt-10 border-t border-slate-900 py-6 pb-32 text-center text-xs text-slate-500">
-        Mi Turno Minero PWA · Tus datos se guardan automáticamente en este dispositivo y funcionan sin internet.
+      <footer className="no-print mt-12 border-t border-slate-800/90 bg-slate-950/95 px-4 py-8 pb-32 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 md:flex-row">
+          {/* Acceso directo a la Plataforma ENLACE */}
+          <div className="flex flex-col items-center gap-3 sm:flex-row">
+            <a
+              href="https://redenlace.cl/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2.5 text-decoration-none"
+              title="Visitar Plataforma ENLACE"
+            >
+              <img
+                src="/red-enlace-logo.png"
+                alt="ENLACE"
+                className="h-9 w-9 object-contain drop-shadow-[0_0_10px_rgba(56,189,248,0.35)] transition-transform duration-300 group-hover:scale-105"
+              />
+              <div className="text-left">
+                <div className="text-base font-black tracking-wider leading-none">
+                  <span className="text-sky-400">ENLA</span>
+                  <span className="text-orange-400">CE</span>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  Ecosistema de Soluciones Digitales
+                </span>
+              </div>
+            </a>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:ml-2">
+              <a
+                href="https://app.redenlace.cl/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-1.5 text-xs font-bold text-sky-300 transition hover:border-sky-400 hover:bg-sky-500/25 hover:text-white"
+              >
+                Ir a Plataforma Red ENLACE
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="https://redenlace.cl/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-500/35 bg-orange-500/10 px-3.5 py-1.5 text-xs font-bold text-orange-300 transition hover:border-orange-400 hover:bg-orange-500/20 hover:text-white"
+              >
+                Ver más Apps ENLACE
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+
+          {/* Firma oficial Red-Enlace Soluciones Digitales */}
+          <div className="flex flex-col items-center gap-1.5 md:items-end">
+            <a
+              href="https://redenlace.cl/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 text-xs font-medium text-slate-300 transition-colors hover:text-white"
+              title="Visitar Red-Enlace Soluciones Digitales"
+            >
+              <img
+                src="/red-enlace-logo.png"
+                alt="Logo Red-Enlace"
+                width={20}
+                height={20}
+                className="h-4 w-auto opacity-75 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0"
+              />
+              <span>Desarrollado por Red-Enlace Soluciones Digitales</span>
+            </a>
+            <p className="text-[11px] text-slate-500">
+              © {new Date().getFullYear()} Mi Turno Minero PWA · Tus datos se guardan en tu dispositivo y funcionan sin internet.
+            </p>
+          </div>
+        </div>
       </footer>
       <InstallBanner />
     </div>

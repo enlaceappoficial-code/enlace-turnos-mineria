@@ -11,7 +11,7 @@ export default defineConfig({
     cloudflare(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'logo-emblem.png', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'logo-emblem.png', 'red-enlace-logo.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Mi Turno Minero — Calendario Automático',
         short_name: 'TurnoMinero',
