@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   CalendarRange,
   FileBarChart2,
-  HardHat,
   Share2,
   Wifi,
   WifiOff,
@@ -150,9 +149,11 @@ export const App: React.FC = () => {
       <header className="border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20">
-              <HardHat className="h-6 w-6" />
-            </div>
+            <img
+              src="/logo-emblem.png"
+              alt="Mi Turno Minero"
+              className="h-11 w-11 shrink-0 object-contain drop-shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-lg sm:text-xl font-black tracking-tight text-white">

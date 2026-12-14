@@ -79,7 +79,7 @@ export const InstallBanner: React.FC = () => {
         aria-label="Instalar aplicación"
       >
         <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-slate-900 via-slate-900 to-amber-950/60 p-3 sm:p-4 shadow-[0_-10px_40px_rgba(245,158,11,0.25)] backdrop-blur">
-          <img src="/icon-192.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl ring-1 ring-amber-400/40 sm:h-16 sm:w-16" />
+          <img src="/maskable-192.png" alt="Mi Turno Minero" className="h-14 w-14 shrink-0 rounded-2xl ring-1 ring-sky-400/40 sm:h-16 sm:w-16" />
 
           <div className="min-w-0 flex-1">
             <p className="text-sm font-extrabold text-white sm:text-base">Instala Mi Turno Minero</p>

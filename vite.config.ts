@@ -11,7 +11,7 @@ export default defineConfig({
     cloudflare(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'maskable-icon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'logo-emblem.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Mi Turno Minero — Calendario Automático',
         short_name: 'TurnoMinero',
@@ -28,8 +28,7 @@ export default defineConfig({
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
       workbox: {
