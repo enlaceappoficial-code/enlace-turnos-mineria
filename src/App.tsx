@@ -13,7 +13,9 @@ import { CalendarGrid } from './components/CalendarGrid';
 import { HolidayReport } from './components/HolidayReport';
 import { InstallBanner } from './components/InstallBanner';
 import { ShiftQuestionnaire } from './components/ShiftQuestionnaire';
-import { ComputedDay, ShiftConfig } from './types';
+import { ComputedDay, PersonalData, ShiftConfig } from './types';
+import { PersonalPanel } from './components/PersonalPanel';
+import { buildReminders, expandDates, loadPersonal, savePersonal, showSystemNotification } from './utils/reminders';
 import { formatReadableDate } from './utils/exportUtils';
 import { generateCalendarAndStats, getStatusMeta, getTodayISO } from './utils/shiftEngine';
 
@@ -60,7 +62,8 @@ function shareApp() {
 
 export const App: React.FC = () => {
   const [config, setConfig] = useState<ShiftConfig>(loadInitialConfig);
-  const [activeView, setActiveView] = useState<'both' | 'calendar' | 'report'>('both');
+  const [activeView, setActiveView] = useState<'both' | 'calendar' | 'report' | 'personal'>('both');
+  const [personal, setPersonal] = useState<PersonalData>(loadPersonal);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
   useEffect(() => {
@@ -84,6 +87,33 @@ export const App: React.FC = () => {
   }, []);
 
   const { months, stats } = useMemo(() => generateCalendarAndStats(config), [config]);
+
+  useEffect(() => savePersonal(personal), [personal]);
+
+  const allDays = useMemo(
+    () => months.flatMap((m) => m.weeks.flat()).filter((d): d is ComputedDay => d !== null && d.status !== 'before_start'),
+    [months]
+  );
+  const events = useMemo(() => {
+    const y = new Date().getFullYear();
+    const years = new Set<number>([y, y + 1, ...months.map((m) => m.year)]);
+    return expandDates(personal.dates, [...years]);
+  }, [personal.dates, months]);
+  const reminders = useMemo(
+    () => buildReminders(allDays, events, personal.settings, getTodayISO()),
+    [allDays, events, personal.settings]
+  );
+
+  // Notificación del sistema al abrir la app (una vez por aviso)
+  useEffect(() => {
+    if (!personal.settings.notify) return;
+    for (const r of reminders) {
+      const k = 'turnominero_notified_' + r.key;
+      if (localStorage.getItem(k)) continue;
+      localStorage.setItem(k, '1');
+      void showSystemNotification(r.title, r.body);
+    }
+  }, [reminders, personal.settings.notify]);
 
   // Buscar próximo viaje (subida o bajada) y próximo feriado desde hoy
   const quickHighlights = useMemo(() => {
@@ -274,12 +304,29 @@ export const App: React.FC = () => {
               <FileBarChart2 className="h-3.5 w-3.5" />
               Informe Feriados ({stats.holidays.length})
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('personal')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${activeView === 'personal' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+            >
+              🔔 Mis fechas y avisos{reminders.length > 0 ? ` (${reminders.length})` : ''}
+            </button>
           </div>
         </div>
 
+        {reminders.length > 0 && activeView !== 'personal' && (
+          <div className="no-print rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
+            {reminders.slice(0, 3).map((r) => (<p key={r.key}><b>{r.title}</b> <span className="text-xs text-amber-200/70">{r.body}</span></p>))}
+          </div>
+        )}
+
+        {activeView === 'personal' && (
+          <PersonalPanel personal={personal} onChange={setPersonal} reminders={reminders} config={config} stats={stats} days={allDays} />
+        )}
+
         {/* Calendario coloreado por semanas */}
         {(activeView === 'both' || activeView === 'calendar') && (
-          <CalendarGrid months={months} config={config} />
+          <CalendarGrid months={months} config={config} events={events} />
         )}
 
         {/* Informe detallado de feriados */}
@@ -297,6 +344,7 @@ export const App: React.FC = () => {
 };
 
 export default App;
+
 
 
 

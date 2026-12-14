@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -314,6 +314,11 @@ export const HolidayReport: React.FC<Props> = ({ config, stats, months }) => {
                 <p className="text-sm sm:text-base font-bold text-white">
                   {item.holiday.name}
                 </p>
+                {item.dayInfo.dayOfWeek === 6 && (
+                  <p className="mt-1 inline-block rounded-md bg-yellow-500/15 px-2 py-0.5 text-[11px] font-bold text-yellow-300 ring-1 ring-yellow-500/40">
+                    ⚠️ Cae domingo: no se paga como feriado
+                  </p>
+                )}
               </div>
 
               <div className="shrink-0">{renderHolidayStatusBadge(item)}</div>
@@ -324,3 +329,4 @@ export const HolidayReport: React.FC<Props> = ({ config, stats, months }) => {
     </section>
   );
 };
+

@@ -30,6 +30,28 @@ export interface ShiftConfig {
   faenaName: string;
 }
 
+export type DateKind = 'cumple' | 'aniversario' | 'otro';
+
+export interface ImportantDate {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  kind: DateKind;
+  yearly: boolean;
+}
+
+export interface ReminderSettings {
+  daysBefore: number; // días de anticipación del aviso
+  travel: boolean; // avisar subidas y bajadas
+  dates: boolean; // avisar fechas importantes
+  notify: boolean; // notificaciones del sistema al abrir la app
+}
+
+export interface PersonalData {
+  dates: ImportantDate[];
+  settings: ReminderSettings;
+}
+
 export interface Holiday {
   date: string; // YYYY-MM-DD
   name: string;

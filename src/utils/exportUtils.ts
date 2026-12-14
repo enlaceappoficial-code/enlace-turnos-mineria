@@ -1,6 +1,12 @@
-import { COUNTRIES } from './holidays';
+﻿import { COUNTRIES } from './holidays';
 import { getPreset, getStatusMeta, MONTH_NAMES, WEEKDAY_SHORT } from './shiftEngine';
 import { PeriodStats, ShiftConfig } from '../types';
+import { KIND_META, loadPersonal } from './reminders';
+
+function alarm(daysBefore: number, text: string): string {
+  const trigger = daysBefore === 0 ? 'PT0S' : `-P${daysBefore}D`;
+  return ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text}`, `TRIGGER:${trigger}`, 'END:VALARM'].join('\r\n');
+}
 
 export function formatReadableDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -60,8 +66,9 @@ export function buildShareReportText(config: ShiftConfig, stats: PeriodStats): s
           ? `🟣 Bajada (turno ${pos})`
           : `🔵 Subida (descanso ${pos})`;
       const star = item.holiday.isMajor ? '⭐ ' : '';
+      const sunday = item.dayInfo.dayOfWeek === 6 ? ' ⚠️ Cae domingo: no se paga como feriado' : '';
       lines.push(
-        `• ${formatReadableDate(item.holiday.date)} — ${star}${item.holiday.name}: *${statusIcon}*`
+        `• ${formatReadableDate(item.holiday.date)} — ${star}${item.holiday.name}: *${statusIcon}*${sunday}`
       );
     }
   }
@@ -71,6 +78,8 @@ export function buildShareReportText(config: ShiftConfig, stats: PeriodStats): s
 
 export function downloadTravelAndHolidaysICS(config: ShiftConfig, stats: PeriodStats, monthsDays: { dateStr: string; status: string; phaseDay: number; phaseTotal: number }[]): void {
   const events: string[] = [];
+  const personal = loadPersonal();
+  const { daysBefore, travel, dates } = personal.settings;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
   for (const d of monthsDays) {
@@ -89,6 +98,9 @@ export function downloadTravelAndHolidaysICS(config: ShiftConfig, stats: PeriodS
           `DTSTART;VALUE=DATE:${dt}`,
           `SUMMARY:${title}`,
           `DESCRIPTION:${desc}`,
+          ...(travel
+            ? [alarm(daysBefore, d.status === 'travel_up' ? 'Prepara tu maleta: subes a faena' : 'Se viene tu bajada a casa')]
+            : []),
           'END:VEVENT',
         ].join('\r\n')
       );
@@ -111,6 +123,24 @@ export function downloadTravelAndHolidaysICS(config: ShiftConfig, stats: PeriodS
     );
   }
 
+  if (dates) {
+    for (const p of personal.dates) {
+      const dt = p.date.replace(/-/g, '');
+      events.push(
+        [
+          'BEGIN:VEVENT',
+          `UID:fecha-${p.id}@turnominero.pwa`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${dt}`,
+          ...(p.yearly ? ['RRULE:FREQ=YEARLY'] : []),
+          `SUMMARY:${KIND_META[p.kind].emoji} ${p.title}`,
+          alarm(daysBefore, `${p.title}: fecha importante`),
+          'END:VEVENT',
+        ].join('\r\n')
+      );
+    }
+  }
+
   const icsContent = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -130,3 +160,4 @@ export function downloadTravelAndHolidaysICS(config: ShiftConfig, stats: PeriodS
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+

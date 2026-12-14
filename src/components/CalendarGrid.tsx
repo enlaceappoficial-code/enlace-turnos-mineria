@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -9,13 +9,15 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { ComputedDay, DayStatus, MonthCalendar, ShiftConfig } from '../types';
+import { ComputedDay, DayStatus, ImportantDate, MonthCalendar, ShiftConfig } from '../types';
+import { KIND_META } from '../utils/reminders';
 import { formatReadableDate } from '../utils/exportUtils';
 import { getStatusMeta, WEEKDAY_SHORT } from '../utils/shiftEngine';
 
 interface Props {
   months: MonthCalendar[];
   config: ShiftConfig;
+  events?: Map<string, ImportantDate[]>;
 }
 
 function getDayCellClasses(status: DayStatus, isToday: boolean, hasHoliday: boolean, isMajorHoliday: boolean): string {
@@ -90,7 +92,7 @@ function getWeekRibbonInfo(week: (ComputedDay | null)[]): {
   };
 }
 
-export const CalendarGrid: React.FC<Props> = ({ months, config }) => {
+export const CalendarGrid: React.FC<Props> = ({ months, config, events }) => {
   const [selectedDay, setSelectedDay] = useState<ComputedDay | null>(null);
 
   return (
@@ -273,6 +275,7 @@ export const CalendarGrid: React.FC<Props> = ({ months, config }) => {
 
                           {/* Fila inferior: Etiqueta de viaje o día de fase */}
                           <div className="mt-1 flex w-full items-center justify-center">
+                            {events?.get(day.dateStr) && (<span className="mr-0.5 text-[11px] leading-none">{KIND_META[events.get(day.dateStr)![0].kind].emoji}</span>)}
                             {day.status === 'travel_down' ? (
                               <span className="inline-flex items-center gap-0.5 rounded bg-violet-950/80 px-1 py-0.5 text-[9px] font-bold text-violet-200 leading-none">
                                 <ArrowDownRight className="h-2.5 w-2.5" />
@@ -329,7 +332,7 @@ export const CalendarGrid: React.FC<Props> = ({ months, config }) => {
                         <span className="truncate text-slate-300">
                           <strong className="text-rose-300">{d.dayOfMonth}:</strong>{' '}
                           {d.holiday?.isMajor ? '⭐ ' : ''}
-                          {d.holiday?.name}
+                          {d.holiday?.name}{d.dayOfWeek === 6 ? ' ⚠️ domingo (no se paga)' : ''}
                         </span>
                         <span
                           className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${pillColor}`}
@@ -401,6 +404,10 @@ export const CalendarGrid: React.FC<Props> = ({ months, config }) => {
               );
             })()}
 
+            {(events?.get(selectedDay.dateStr) ?? []).map((ev) => (
+              <div key={ev.id} className="rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/10 p-3.5 text-sm font-bold text-white">{KIND_META[ev.kind].emoji} {ev.title}</div>
+            ))}
+
             {selectedDay.holiday && (
               <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5">
                 <div className="flex items-center gap-2 text-rose-300">
@@ -422,3 +429,5 @@ export const CalendarGrid: React.FC<Props> = ({ months, config }) => {
     </section>
   );
 };
+
+
