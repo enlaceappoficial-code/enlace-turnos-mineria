@@ -65,24 +65,27 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
     });
   };
 
-  const setQuickStart = (offsetDays: number, nextMonday = false) => {
+  const todayISO = getTodayISO();
+  const tomorrowISO = (() => {
     const now = new Date();
-    if (nextMonday) {
-      const day = now.getDay();
-      const diffToMonday = day === 0 ? 1 : 8 - day;
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
-      update('startDate', formatISODate(target));
-      return;
-    }
-    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays);
-    update('startDate', formatISODate(target));
-  };
+    return formatISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  })();
+  const nextMondayISO = (() => {
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMonday = day === 0 ? 1 : 8 - day;
+    return formatISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday));
+  })();
+  const jan1ISO = (() => {
+    const now = new Date();
+    const yr = now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0);
+    return `${yr}-01-01`;
+  })();
 
   const setStartYearJan1 = () => {
-    const yr = new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0);
     onChange({
       ...config,
-      startDate: `${yr}-01-01`,
+      startDate: jan1ISO,
       horizonMonths: 12,
     });
   };
@@ -238,34 +241,25 @@ export const ShiftQuestionnaire: React.FC<Props> = ({ config, onChange }) => {
 
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => update('startDate', getTodayISO())}
-                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
-              >
-                Hoy
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickStart(1)}
-                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
-              >
-                Mañana
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickStart(0, true)}
-                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
-              >
-                Próx. Lunes
-              </button>
-              <button
-                type="button"
-                onClick={setStartYearJan1}
-                className="rounded-md bg-slate-800/80 px-2 py-1 text-[11px] text-amber-300 hover:bg-slate-700 transition cursor-pointer"
-              >
-                1 Ene + Año
-              </button>
+              {[
+                { label: 'Hoy', date: todayISO, onClick: () => update('startDate', todayISO), active: config.startDate === todayISO },
+                { label: 'Mañana', date: tomorrowISO, onClick: () => update('startDate', tomorrowISO), active: config.startDate === tomorrowISO },
+                { label: 'Próx. Lunes', date: nextMondayISO, onClick: () => update('startDate', nextMondayISO), active: config.startDate === nextMondayISO && nextMondayISO !== tomorrowISO },
+                { label: '1 Ene + Año', date: jan1ISO, onClick: setStartYearJan1, active: config.startDate === jan1ISO },
+              ].map((btn) => (
+                <button
+                  key={btn.label}
+                  type="button"
+                  onClick={btn.onClick}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] transition cursor-pointer ${
+                    btn.active
+                      ? 'border-amber-400 bg-amber-500/25 font-bold text-white ring-1 ring-amber-400/50 shadow-sm shadow-amber-500/20'
+                      : 'border-slate-800 bg-slate-800/80 font-medium text-slate-300 hover:border-slate-700 hover:bg-slate-700 hover:text-white'
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              ))}
             </div>
 
             <span className="text-[11px] text-slate-400">
