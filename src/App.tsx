@@ -12,11 +12,17 @@ import {
 import { CalendarGrid } from './components/CalendarGrid';
 import { HolidayReport } from './components/HolidayReport';
 import { InstallBanner } from './components/InstallBanner';
+import { PersonalPanel } from './components/PersonalPanel';
 import { ShiftQuestionnaire } from './components/ShiftQuestionnaire';
 import { ComputedDay, PersonalData, ShiftConfig } from './types';
-import { PersonalPanel } from './components/PersonalPanel';
-import { buildReminders, expandDates, loadPersonal, savePersonal, showSystemNotification } from './utils/reminders';
 import { formatReadableDate } from './utils/exportUtils';
+import {
+  buildReminders,
+  expandDates,
+  loadPersonal,
+  savePersonal,
+  showSystemNotification,
+} from './utils/reminders';
 import { generateCalendarAndStats, getStatusMeta, getTodayISO } from './utils/shiftEngine';
 
 const STORAGE_KEY = 'turnominero_pwa_config_v1';
@@ -91,37 +97,42 @@ export const App: React.FC = () => {
   useEffect(() => savePersonal(personal), [personal]);
 
   const allDays = useMemo(
-    () => months.flatMap((m) => m.weeks.flat()).filter((d): d is ComputedDay => d !== null && d.status !== 'before_start'),
+    () =>
+      months
+        .flatMap((m) => m.weeks.flat())
+        .filter((d): d is ComputedDay => d !== null && d.status !== 'before_start'),
     [months]
   );
+
   const events = useMemo(() => {
     const y = new Date().getFullYear();
     const years = new Set<number>([y, y + 1, ...months.map((m) => m.year)]);
     return expandDates(personal.dates, [...years]);
   }, [personal.dates, months]);
+
   const reminders = useMemo(
     () => buildReminders(allDays, events, personal.settings, getTodayISO()),
     [allDays, events, personal.settings]
   );
 
-  // Notificación del sistema al abrir la app (una vez por aviso)
+  // Notificación del sistema al abrir la app y chequeo cada 60s estilo Mentrix
   useEffect(() => {
     if (!personal.settings.notify) return;
-    for (const r of reminders) {
-      const k = 'turnominero_notified_' + r.key;
-      if (localStorage.getItem(k)) continue;
-      localStorage.setItem(k, '1');
-      void showSystemNotification(r.title, r.body);
-    }
+    const checkAndNotify = () => {
+      for (const r of reminders) {
+        const k = 'turnominero_notified_' + r.key;
+        if (localStorage.getItem(k)) continue;
+        localStorage.setItem(k, '1');
+        void showSystemNotification(r.title, r.body, r.key);
+      }
+    };
+    checkAndNotify();
+    const timer = window.setInterval(checkAndNotify, 60_000);
+    return () => window.clearInterval(timer);
   }, [reminders, personal.settings.notify]);
 
-  // Buscar próximo viaje (subida o bajada) y próximo feriado desde hoy
   const quickHighlights = useMemo(() => {
     const todayStr = getTodayISO();
-    const allDays: ComputedDay[] = months
-      .flatMap((m) => m.weeks.flat())
-      .filter((d): d is ComputedDay => d !== null && d.status !== 'before_start');
-
     const todayInfo = allDays.find((d) => d.dateStr === todayStr);
     const nextTravel = allDays.find(
       (d) =>
@@ -131,7 +142,7 @@ export const App: React.FC = () => {
     const nextHoliday = stats.holidays.find((h) => h.holiday.date >= todayStr);
 
     return { todayInfo, nextTravel, nextHoliday };
-  }, [months, stats]);
+  }, [allDays, stats]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
@@ -157,7 +168,7 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="no-print flex items-center gap-2">
+          <div className="no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={shareApp}
@@ -183,7 +194,6 @@ export const App: React.FC = () => {
                 </>
               )}
             </span>
-
           </div>
         </div>
       </header>
@@ -266,9 +276,9 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Selector rápido de vista para móvil/escritorio */}
-        <div className="no-print flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1">
+        {/* Selector rápido de vista adaptable en móvil y escritorio */}
+        <div className="no-print flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
             <button
               type="button"
               onClick={() => setActiveView('both')}
@@ -307,26 +317,66 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView('personal')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${activeView === 'personal' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                activeView === 'personal'
+                  ? 'bg-fuchsia-500 text-white'
+                  : 'bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25'
+              }`}
             >
-              🔔 Mis fechas y avisos{reminders.length > 0 ? ` (${reminders.length})` : ''}
+              🎂 Mis Fechas y Avisos ({personal.dates.length})
             </button>
           </div>
         </div>
 
         {reminders.length > 0 && activeView !== 'personal' && (
           <div className="no-print rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
-            {reminders.slice(0, 3).map((r) => (<p key={r.key}><b>{r.title}</b> <span className="text-xs text-amber-200/70">{r.body}</span></p>))}
+            {reminders.slice(0, 3).map((r) => (
+              <p key={r.key}>
+                <b>{r.title}</b>{' '}
+                <span className="text-xs text-amber-200/70">{r.body}</span>
+              </p>
+            ))}
           </div>
         )}
 
         {activeView === 'personal' && (
-          <PersonalPanel personal={personal} onChange={setPersonal} reminders={reminders} config={config} stats={stats} days={allDays} />
+          <PersonalPanel
+            personal={personal}
+            onChange={setPersonal}
+            reminders={reminders}
+            config={config}
+            stats={stats}
+            days={allDays}
+          />
         )}
 
         {/* Calendario coloreado por semanas */}
         {(activeView === 'both' || activeView === 'calendar') && (
-          <CalendarGrid months={months} config={config} events={events} />
+          <CalendarGrid
+            months={months}
+            config={config}
+            events={events}
+            onAddImportantDate={(item) =>
+              setPersonal((prev) => ({ ...prev, dates: [...prev.dates, item] }))
+            }
+            onRemoveImportantDate={(id) =>
+              setPersonal((prev) => ({
+                ...prev,
+                dates: prev.dates.filter((x) => x.id !== id),
+              }))
+            }
+          />
+        )}
+
+        {activeView === 'both' && (
+          <PersonalPanel
+            personal={personal}
+            onChange={setPersonal}
+            reminders={reminders}
+            config={config}
+            stats={stats}
+            days={allDays}
+          />
         )}
 
         {/* Informe detallado de feriados */}
@@ -344,8 +394,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-
-
-
-
-
